@@ -1,0 +1,9 @@
+{
+  "name": "tos-cli",
+  "version": "1.0.0",
+  "description": "TOS 批量下载工具",
+  "main": "download.js",
+  "dependencies": {
+    "@volcengine/tos-sdk": "^2.0.0"
+  }
+}

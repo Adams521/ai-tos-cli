@@ -1,0 +1,8 @@
+#!/bin/bash
+# TOS 批量下载工具 - 快速启动脚本
+# 用法:
+#   ./download <tos_path> <output_dir>   - 下载单个目录
+#   ./download <download_list> <output_dir> - 批量下载
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec node "$SCRIPT_DIR/download.js" "$@"

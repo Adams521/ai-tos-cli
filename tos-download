@@ -1,0 +1,199 @@
+#!/bin/bash
+# TOS 批量下载工具 - bash 封装版本（支持 NAS 查找）
+# 用法：./tos-download [download_list.txt] [output_dir]
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOL_NAME="tos-download"
+
+# 颜色输出
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+log_info() {
+    echo -e "${GREEN}[INFO]${NC} $1"
+}
+
+log_warn() {
+    echo -e "${YELLOW}[WARN]${NC} $1"
+}
+
+log_error() {
+    echo -e "${RED}[ERROR]${NC} $1"
+}
+
+# 检查并安装 Node.js
+check_and_install_node() {
+    if command -v node &> /dev/null; then
+        NODE_VERSION=$(node -v 2>&1)
+        log_info "已安装 Node.js: $NODE_VERSION"
+        return 0
+    fi
+
+    log_warn "未检测到 Node.js，正在尝试安装..."
+
+    # 检测系统类型
+    if [ -f /etc/os-release ]; then
+        . /etc/os-release
+        OS=$ID
+    else
+        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+    fi
+
+    case $OS in
+        ubuntu|debian)
+            log_info "检测到 Debian/Ubuntu 系统"
+            if command -v apt &> /dev/null; then
+                curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+                sudo apt-get install -y nodejs
+            else
+                log_error "无法安装 Node.js：找不到 apt"
+                return 1
+            fi
+            ;;
+        centos|rhel|fedora)
+            log_info "检测到 RHEL/CentOS/Fedora 系统"
+            if command -v dnf &> /dev/null; then
+                sudo dnf install -y nodejs
+            elif command -v yum &> /dev/null; then
+                sudo yum install -y nodejs
+            else
+                log_error "无法安装 Node.js：找不到 dnf/yum"
+                return 1
+            fi
+            ;;
+        opensuse|suse)
+            log_info "检测到 openSUSE/SUSE 系统"
+            sudo zypper install -y nodejs
+            ;;
+        arch|manjaro)
+            log_info "检测到 Arch/Manjaro 系统"
+            sudo pacman -S --noconfirm nodejs npm
+            ;;
+        *)
+            log_error "未知系统类型：$OS，请手动安装 Node.js"
+            log_info "访问 https://nodejs.org/ 下载安装包"
+            return 1
+            ;;
+    esac
+
+    if command -v node &> /dev/null; then
+        log_info "Node.js 安装成功：$(node -v)"
+        return 0
+    else
+        log_error "Node.js 安装失败"
+        return 1
+    fi
+}
+
+# 检查并安装依赖
+check_and_install_deps() {
+    log_info "检查依赖..."
+
+    # 检查 package.json
+    if [ ! -f "$SCRIPT_DIR/package.json" ]; then
+        cat > "$SCRIPT_DIR/package.json" << 'EOF'
+{
+  "name": "tos-cli",
+  "version": "1.0.0",
+  "description": "TOS 批量下载工具",
+  "main": "download.js",
+  "dependencies": {
+    "@volcengine/tos-sdk": "^2.0.0"
+  }
+}
+EOF
+    fi
+
+    # 检查 node_modules
+    if [ ! -d "$SCRIPT_DIR/node_modules/@volcengine/tos-sdk" ]; then
+        log_warn "未找到 tos-sdk 依赖，正在安装..."
+        cd "$SCRIPT_DIR"
+        npm install --silent 2>/dev/null || npm install
+        log_info "依赖安装完成"
+    else
+        log_info "依赖已存在"
+    fi
+}
+
+# 内嵌的 Node.js 下载代码
+run_node_script() {
+    local arg1="$1"
+    local arg2="$2"
+
+    # 显示帮助
+    if [ -z "$arg1" ] || [ "$arg1" = "help" ] || [ "$arg1" = "-h" ] || [ "$arg1" = "--help" ]; then
+        cat << 'HELP'
+TOS 批量下载工具 - 多线程不限速 (支持 NAS 查找)
+────────────────────────────────────────────────────────────
+
+用法:
+  ./tos-download <tos_path> <output_dir>
+      下载单个 TOS 目录到指定位置
+
+  ./tos-download <download_list> <output_dir>
+      从列表文件读取多个 TOS 路径，批量下载
+      (当 arg1 是文件时自动识别为列表模式)
+
+  ./tos-download
+      显示此帮助信息
+
+参数说明:
+  tos_path       - TOS 路径，格式：tos://your-bucket/path/to/dir/
+  download_list  - 下载列表文件，每行一个 TOS 路径
+  output_dir     - 本地存储目录
+
+download_list.txt 格式:
+  # 注释行
+  tos://your-bucket/path/to/dir1/|vehicle-model-1
+  tos://your-bucket/path/to/dir2/
+
+  - 带车型信息：tos://...|vehicle-model
+    会先在 NAS 查找对应目录
+    找到后在其中搜索对应时间戳的数据
+
+示例:
+  # 下载单个目录
+  ./tos-download tos://your-bucket/path/to/dir/ /path/to/output
+
+  # 批量下载 (从 download_list.txt 读取)
+  ./tos-download download_list.txt /path/to/output
+
+  # 添加 TOS 路径到下载列表
+  ./tos-add tos://your-bucket/path/to/dir/ vehicle-model
+
+特性:
+  - 多线程并发下载 (默认 20 线程)
+  - 断点续传：自动检查已下载文件，跳过相同文件
+  - NAS 查找：优先从 NAS 复制，没有则从 TOS 下载
+  - 文件校验：通过文件大小和 MD5 比对确认一致性
+
+配置:
+  MAX_CONCURRENT = 20  // 并发下载线程数
+  NAS_BASE_PATH  = /path/to/nas/data/
+───────────────────────────────────────────────────────────────────────────────
+HELP
+        exit 0
+    fi
+
+    # 执行 Node.js 脚本
+    node "$SCRIPT_DIR/download.js" "$arg1" "$arg2"
+}
+
+# 主程序
+main() {
+    # 检查并安装 Node.js
+    check_and_install_node || exit 1
+
+    # 检查并安装依赖
+    check_and_install_deps
+
+    # 运行下载脚本
+    run_node_script "$1" "$2"
+}
+
+main "$@"

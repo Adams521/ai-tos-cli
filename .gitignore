@@ -1,0 +1,39 @@
+# Environment files (NEVER commit these!)
+.env
+.env.local
+.env.*.local
+
+# Config files with credentials
+config.json
+*.config.json
+
+# Node modules
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Output directories
+output/
+downloads/
+
+# Debug files
+debug_*.html
+debug_*.png

@@ -1,0 +1,58 @@
+{
+  "active_plan": "/home/adams/proj/tos-cli/.sisyphus/plans/tos-search-tool.md",
+  "started_at": "2026-04-13T12:57:43.711Z",
+  "session_ids": [
+    "ses_2792c5543ffeCEA8Bbgms4z6jF",
+    "ses_278fd8aefffe8Er2KnprlesvxI",
+    "ses_278fd6cdbffe1uFW9O3TJvTxM1",
+    "ses_278fd4f73ffeWGLaECpryoKKVt",
+    "ses_278fd2cd8ffefXL6SgD3UH0Gri"
+  ],
+  "session_origins": {
+    "ses_2792c5543ffeCEA8Bbgms4z6jF": "direct",
+    "ses_278fd8aefffe8Er2KnprlesvxI": "appended",
+    "ses_278fd6cdbffe1uFW9O3TJvTxM1": "appended",
+    "ses_278fd4f73ffeWGLaECpryoKKVt": "appended",
+    "ses_278fd2cd8ffefXL6SgD3UH0Gri": "appended"
+  },
+  "plan_name": "tos-search-tool",
+  "agent": "atlas",
+  "task_sessions": {
+    "todo:1": {
+      "task_key": "todo:1",
+      "task_label": "1",
+      "task_title": "创建 search.js 核心功能",
+      "session_id": "ses_2790c8e59ffeQ0LFW2XksoWmKq",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-04-13T13:08:23.373Z"
+    },
+    "todo:2": {
+      "task_key": "todo:2",
+      "task_label": "2",
+      "task_title": "添加错误处理和边界情况",
+      "session_id": "ses_279079766ffeLy3P3K1Vld0wAY",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-04-13T13:14:42.375Z"
+    },
+    "todo:3": {
+      "task_key": "todo:3",
+      "task_label": "3",
+      "task_title": "更新 README.md 文档",
+      "session_id": "ses_279042e16ffeiuPYrhdJdmeO9F",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-04-13T13:17:13.860Z"
+    },
+    "todo:4": {
+      "task_key": "todo:4",
+      "task_label": "4",
+      "task_title": "测试验证",
+      "session_id": "ses_278fd4f73ffeWGLaECpryoKKVt",
+      "agent": "Sisyphus-Junior",
+      "category": "unspecified-high",
+      "updated_at": "2026-04-13T13:26:14.224Z"
+    }
+  }
+}
